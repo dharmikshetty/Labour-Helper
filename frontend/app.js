@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         
                         if (response.ok) {
                             hideLoading();
-                            addMessage(`[Sent Voice Message]`, 'user');
+                            addMessage(data.input_prompt || `[Sent Voice Message]`, 'user');
                             addMessage(data.text_response, 'assistant');
                             handleAudioResponse(data);
                         } else {

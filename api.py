@@ -7,7 +7,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import JSONResponse, FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -140,6 +140,11 @@ async def get_audio():
     if os.path.exists("output.wav"):
         return FileResponse("output.wav", media_type="audio/wav")
     raise HTTPException(status_code=404, detail="Audio not found")
+
+
+@app.get("/favicon.ico")
+async def favicon():
+    return Response(status_code=204)
 
 # Mount frontend at the root (must be after all other routes)
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
