@@ -3,6 +3,47 @@ import base64
 from typing import Optional
 from sarvamai import SarvamAI
 
+
+LANGUAGE_CODE_BY_SCRIPT = {
+    "devanagari": "hi-IN",
+    "bengali": "bn-IN",
+    "gujarati": "gu-IN",
+    "gurmukhi": "pa-IN",
+    "kannada": "kn-IN",
+    "malayalam": "ml-IN",
+    "oriya": "od-IN",
+    "tamil": "ta-IN",
+    "telugu": "te-IN",
+}
+
+
+def detect_language_code(text: str) -> str:
+    if not text:
+        return "en-IN"
+
+    for char in text:
+        codepoint = ord(char)
+        if 0x0900 <= codepoint <= 0x097F:
+            return LANGUAGE_CODE_BY_SCRIPT["devanagari"]
+        if 0x0980 <= codepoint <= 0x09FF:
+            return LANGUAGE_CODE_BY_SCRIPT["bengali"]
+        if 0x0A80 <= codepoint <= 0x0AFF:
+            return LANGUAGE_CODE_BY_SCRIPT["gujarati"]
+        if 0x0A00 <= codepoint <= 0x0A7F:
+            return LANGUAGE_CODE_BY_SCRIPT["gurmukhi"]
+        if 0x0C80 <= codepoint <= 0x0CFF:
+            return LANGUAGE_CODE_BY_SCRIPT["kannada"]
+        if 0x0D00 <= codepoint <= 0x0D7F:
+            return LANGUAGE_CODE_BY_SCRIPT["malayalam"]
+        if 0x0B00 <= codepoint <= 0x0B7F:
+            return LANGUAGE_CODE_BY_SCRIPT["oriya"]
+        if 0x0B80 <= codepoint <= 0x0BFF:
+            return LANGUAGE_CODE_BY_SCRIPT["tamil"]
+        if 0x0C00 <= codepoint <= 0x0C7F:
+            return LANGUAGE_CODE_BY_SCRIPT["telugu"]
+
+    return "en-IN"
+
 def get_client() -> Optional[SarvamAI]:
     api_key = os.getenv("SARVAM_API_KEY")
     if not api_key or api_key == "your_sarvam_api_key_here":
@@ -56,10 +97,14 @@ def synthesize_speech(text: str, output_path: str, lang_code: str = "hi-IN", spe
         # Handle potential response formats (dict or object)
         if hasattr(response, "audio_content"):
             audio_content = response.audio_content
+        elif hasattr(response, "audios") and response.audios:
+            audio_content = response.audios[0]
         elif isinstance(response, dict) and "audio_content" in response:
             audio_content = response["audio_content"]
+        elif isinstance(response, dict) and response.get("audios"):
+            audio_content = response["audios"][0]
         else:
-            audio_content = str(response)
+            raise ValueError(f"Unexpected TTS response format: {type(response)!r}")
 
         # Decode base64 to bytes and save
         audio_bytes = base64.b64decode(audio_content)

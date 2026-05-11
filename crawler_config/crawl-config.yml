@@ -1,0 +1,4 @@
+output_sink: console
+max_crawl_depth: 1
+domains:
+- url: https://labour.gov.in

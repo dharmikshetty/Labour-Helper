@@ -49,59 +49,59 @@ async def main():
     print("Agent ready!")
     print("Type your message directly, or provide the path to a .wav file (e.g., 'input.wav').")
     print("Type 'exit' or 'quit' to stop.")
-     print("=" * 50 + "\n")
+    print("=" * 50 + "\n")
 
-      while True:
-           try:
-                user_input = input("\nYou: ").strip()
+    while True:
+        try:
+            user_input = input("\nYou: ").strip()
 
-                if not user_input:
+            if not user_input:
+                continue
+
+            if user_input.lower() in ['exit', 'quit']:
+                print("Goodbye!")
+                break
+
+            # Check if user provided an audio file
+            if user_input.endswith('.wav'):
+                if not os.path.exists(user_input):
+                    print(f"File not found: {user_input}")
                     continue
 
-                if user_input.lower() in ['exit', 'quit']:
-                    print("Goodbye!")
-                    break
+                print(f"🎙️ Transcribing audio from {user_input}...")
+                text = transcribe_audio(user_input)
+                print(f"📝 Transcribed Text: {text}")
 
-                # Check if user provided an audio file
-                if user_input.endswith('.wav'):
-                    if not os.path.exists(user_input):
-                        print(f"File not found: {user_input}")
-                        continue
+                if "[Error" in text or "Failed" in text:
+                    continue
+                prompt = text
+            else:
+                prompt = user_input
 
-                    print(f"🎙️ Transcribing audio from {user_input}...")
-                    text = transcribe_audio(user_input)
-                    print(f"📝 Transcribed Text: {text}")
+            print("🤖 Agent is thinking...")
 
-                    if "[Error" in text or "Failed" in text:
-                        continue
-                    prompt = text
-                else:
-                    prompt = user_input
+            # Invoke the LangGraph agent
+            response = await agent.ainvoke({"messages": [("user", prompt)]})
 
-                print("🤖 Agent is thinking...")
+            # Extract the final response content
+            final_answer = response["messages"][-1].content
+            print(f"\nAgent: {final_answer}\n")
 
-                # Invoke the LangGraph agent
-                response = await agent.ainvoke({"messages": [("user", prompt)]})
+            # Synthesize the response back to audio
+            output_wav = "output.wav"
+            print(f"🔊 Synthesizing voice response...")
+            success = synthesize_speech(final_answer, output_wav)
 
-                # Extract the final response content
-                final_answer = response["messages"][-1].content
-                print(f"\nAgent: {final_answer}\n")
+            if success:
+                print(f"✅ Voice response saved to '{output_wav}'.")
+            else:
+                print("⚠️ Failed to synthesize voice response.")
 
-                # Synthesize the response back to audio
-                output_wav = "output.wav"
-                print(f"🔊 Synthesizing voice response...")
-                success = synthesize_speech(final_answer, output_wav)
-
-                if success:
-                    print(f"✅ Voice response saved to '{output_wav}'.")
-                else:
-                    print("⚠️ Failed to synthesize voice response.")
-
-            except KeyboardInterrupt:
-                print("\nGoodbye!")
-                break
-            except Exception as e:
-                print(f"\nError encountered: {e}")
+        except KeyboardInterrupt:
+            print("\nGoodbye!")
+            break
+        except Exception as e:
+            print(f"\nError encountered: {e}")
 
 if __name__ == "__main__":
     asyncio.run(main())

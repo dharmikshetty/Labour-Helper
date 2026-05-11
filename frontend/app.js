@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const uploadStatus = document.getElementById('uploadStatus');
     const chatWindow = document.getElementById('chatWindow');
     const audioPlayer = document.getElementById('audioPlayer');
+    const audioStatus = document.getElementById('audioStatus');
 
     // Scroll to bottom helper
     const scrollToBottom = () => {
@@ -49,28 +50,79 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const clearAudioStatus = () => {
+        audioStatus.textContent = '';
+    };
+
+    const handleAudioResponse = async (data) => {
+        if (!data.audio_url) {
+            audioPlayer.hidden = true;
+            audioStatus.textContent = data.audio_status || 'Voice response unavailable.';
+            return;
+        }
+
+        audioPlayer.hidden = false;
+        audioPlayer.src = `${data.audio_url}?t=${new Date().getTime()}`;
+        audioStatus.textContent = 'Voice response ready.';
+
+        try {
+            await audioPlayer.play();
+        } catch (error) {
+            audioStatus.textContent = 'Voice response ready. Press play to listen.';
+            console.error('Error playing audio:', error);
+        }
+    };
+
     // MediaRecorder setup
     let mediaRecorder;
     let audioChunks = [];
     let isRecording = false;
 
+    const getPreferredMimeType = () => {
+        const candidates = [
+            'audio/webm;codecs=opus',
+            'audio/webm',
+            'audio/mp4',
+            'audio/ogg;codecs=opus'
+        ];
+
+        for (const mimeType of candidates) {
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported(mimeType)) {
+                return mimeType;
+            }
+        }
+
+        return '';
+    };
+
+    const extensionForMimeType = (mimeType) => {
+        if (mimeType.startsWith('audio/webm')) return 'webm';
+        if (mimeType.startsWith('audio/mp4')) return 'm4a';
+        if (mimeType.startsWith('audio/ogg')) return 'ogg';
+        return 'webm';
+    };
+
     micBtn.addEventListener('click', async () => {
         if (!isRecording) {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                mediaRecorder = new MediaRecorder(stream);
+                const mimeType = getPreferredMimeType();
+                mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
                 
                 mediaRecorder.ondataavailable = event => {
                     if (event.data.size > 0) audioChunks.push(event.data);
                 };
                 
                 mediaRecorder.onstop = async () => {
-                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    const recordedMimeType = mediaRecorder.mimeType || mimeType || 'audio/webm';
+                    const audioBlob = new Blob(audioChunks, { type: recordedMimeType });
+                    const audioExtension = extensionForMimeType(recordedMimeType);
                     audioChunks = [];
                     
                     showLoading();
+                    clearAudioStatus();
                     const formData = new FormData();
-                    formData.append('audio', audioBlob, 'recording.wav');
+                    formData.append('audio', audioBlob, `recording.${audioExtension}`);
                     
                     try {
                         const response = await fetch('/chat', { method: 'POST', body: formData });
@@ -80,10 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             hideLoading();
                             addMessage(`[Sent Voice Message]`, 'user');
                             addMessage(data.text_response, 'assistant');
-                            if (data.audio_url) {
-                                audioPlayer.src = `${data.audio_url}?t=${new Date().getTime()}`;
-                                audioPlayer.play().catch(e => console.error("Error playing audio:", e));
-                            }
+                            handleAudioResponse(data);
                         } else {
                             hideLoading();
                             addMessage(`Error: ${data.detail || 'Something went wrong.'}`, 'assistant');
@@ -126,6 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Clear inputs
         textInput.value = '';
         uploadStatus.textContent = '';
+        clearAudioStatus();
 
         showLoading();
 
@@ -144,12 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (response.ok) {
                 hideLoading();
                 addMessage(data.text_response, 'assistant');
-                
-                // Play audio if available
-                if (data.audio_url) {
-                    audioPlayer.src = `${data.audio_url}?t=${new Date().getTime()}`; // cache buster
-                    audioPlayer.play().catch(e => console.error("Error playing audio:", e));
-                }
+                await handleAudioResponse(data);
             } else {
                 hideLoading();
                 addMessage(`Error: ${data.detail || 'Something went wrong.'}`, 'assistant');

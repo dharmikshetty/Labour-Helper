@@ -2,6 +2,8 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 import tempfile
+from mimetypes import guess_extension
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
@@ -13,11 +15,26 @@ from langchain_ollama import ChatOllama
 from langgraph.prebuilt import create_react_agent
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
-from voice_utils import transcribe_audio, synthesize_speech
+from voice_utils import detect_language_code, transcribe_audio, synthesize_speech
 
 # Global variables to hold our MCP client and Agent
 mcp_client = None
 agent = None
+
+
+def _uploaded_audio_suffix(audio: UploadFile) -> str:
+    filename_suffix = Path(audio.filename or "").suffix.lower()
+    if filename_suffix:
+        return filename_suffix
+
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    guessed = guess_extension(content_type)
+    if guessed == ".weba":
+        return ".webm"
+    if guessed:
+        return guessed
+
+    return ".bin"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -80,7 +97,7 @@ async def chat_endpoint(
     
     # 1. Process audio if provided
     if audio:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=_uploaded_audio_suffix(audio)) as tmp:
             content = await audio.read()
             tmp.write(content)
             tmp_path = tmp.name
@@ -105,7 +122,11 @@ async def chat_endpoint(
         
     # 3. Synthesize Voice Response
     output_wav = "output.wav"
-    success = synthesize_speech(final_answer, output_wav)
+    success = synthesize_speech(
+        final_answer,
+        output_wav,
+        lang_code=detect_language_code(final_answer),
+    )
     
     return JSONResponse({
         "input_prompt": prompt,
