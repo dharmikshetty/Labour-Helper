@@ -1,0 +1,29 @@
+# Environment files
+.env
+.env.local
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Application temporary files
+output.wav
+recording.wav
+*.wav
+*.mp3
+
+# IDE / System files
+.DS_Store
+.vscode/
+.idea/
+
+# Database files
+milvus_data/
+*.db

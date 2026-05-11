@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Assistant</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <main class="app-container">
+        <header class="app-header">
+            <h1>Labour Voice Assistant</h1>
+            <p>Empowering access to food rations & government benefits.</p>
+        </header>
+
+        <section class="chat-window" id="chatWindow">
+            <div class="message-list" id="messageList">
+                <div class="message assistant">
+                    <div class="message-content">
+                        Hello! I'm your AI assistant. You can ask me about food rations or government schemes. Type a
+                        message or upload an audio recording!
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="input-area">
+            <form id="chatForm">
+                <button type="button" class="icon-btn mic-btn" id="micBtn" title="Click to Record">
+                    <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                </button>
+
+                <input type="text" id="textInput" placeholder="Type your message here..." autocomplete="off">
+
+                <button type="submit" class="icon-btn send-btn" id="sendBtn" title="Send">
+                    <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"
+                        stroke-linecap="round" stroke-linejoin="round" class="css-i6dzq1">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </form>
+            <div id="uploadStatus" class="upload-status"></div>
+        </div>
+    </main>
+
+    <audio id="audioPlayer" style="display: none;"></audio>
+    <script src="app.js"></script>
+</body>
+
+</html>
